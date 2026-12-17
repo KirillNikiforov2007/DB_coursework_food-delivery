@@ -1,4 +1,8 @@
-import { createOrderTransaction } from "../repositories/orderRepository.js";
+import {
+  createOrderTransaction,
+  updateOrderStatusTransaction,
+  getCustomerOrders
+} from "../repositories/orderRepository.js";
 
 const validatePositiveId = (value, fieldName) => {
   if (!Number.isInteger(value) || value <= 0) {
@@ -6,6 +10,15 @@ const validatePositiveId = (value, fieldName) => {
     error.statusCode = 400;
     throw error;
   }
+};
+
+const allowedTransitions = {
+  Created: ["Preparing", "Cancelled"],
+  Preparing: ["Ready"],
+  Ready: ["Delivering"],
+  Delivering: ["Delivered"],
+  Delivered: [],
+  Cancelled: []
 };
 
 export const addOrder = async (data) => {
@@ -57,5 +70,60 @@ export const addOrder = async (data) => {
     restaurantId,
     items: validatedItems,
     paymentMethod
+  });
+};
+
+export const updateOrderStatus = async (orderId, data) => {
+  validatePositiveId(orderId, "orderId");
+
+  const { expectedStatus, newStatus } = data;
+
+  if (
+    typeof expectedStatus !== "string" ||
+    typeof newStatus !== "string"
+  ) {
+    const error = new Error("Both statuses must be provided");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (
+    !allowedTransitions[expectedStatus] ||
+    !allowedTransitions[expectedStatus].includes(newStatus)
+  ) {
+    const error = new Error("This status transition is not allowed");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return updateOrderStatusTransaction({
+    orderId,
+    expectedStatus,
+    newStatus
+  });
+};
+
+export const findCustomerOrders = async (customerId, query) => {
+  validatePositiveId(customerId, "customerId");
+
+  const limit = Number(query.limit ?? 10);
+  const offset = Number(query.offset ?? 0);
+
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    const error = new Error("Limit must be between 1 and 100");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!Number.isInteger(offset) || offset < 0) {
+    const error = new Error("Offset must be a non-negative integer");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return getCustomerOrders({
+    customerId,
+    limit,
+    offset
   });
 };

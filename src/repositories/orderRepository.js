@@ -114,3 +114,81 @@ export const createOrderTransaction = async (data) => {
     });
   });
 };
+
+export const updateOrderStatusTransaction = async ({
+  orderId,
+  expectedStatus,
+  newStatus
+}) => {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.orders.updateMany({
+      where: {
+        orderId,
+        status: expectedStatus
+      },
+      data: {
+        status: newStatus
+      }
+    });
+
+    if (result.count === 0) {
+      const order = await tx.orders.findUnique({
+        where: { orderId }
+      });
+
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const error = new Error(
+        "Order status has changed. Please refresh and try again."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    return tx.orders.findUnique({
+      where: { orderId },
+      include: {
+        items: {
+          include: {
+            dish: true
+          }
+        },
+        payment: true,
+        customer: true,
+        restaurant: true,
+        address: true
+      }
+    });
+  });
+};
+
+export const getCustomerOrders = async ({
+  customerId,
+  limit,
+  offset
+}) => {
+  return prisma.orders.findMany({
+    where: {
+      customerId
+    },
+    include: {
+      restaurant: {
+        select: {
+          restaurantId: true,
+          name: true,
+          cuisineType: true
+        }
+      },
+      payment: true
+    },
+    orderBy: {
+      orderDateTime: "desc"
+    },
+    take: limit,
+    skip: offset
+  });
+};
