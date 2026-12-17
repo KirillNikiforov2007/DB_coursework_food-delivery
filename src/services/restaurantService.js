@@ -1,4 +1,7 @@
-import { getRestaurantMenuQuery } from "../repositories/restaurantRepository.js";
+import {
+  getRestaurantMenuQuery,
+  getRestaurantAnalyticsQuery
+} from "../repositories/restaurantRepository.js";
 
 export const getRestaurantMenu = async (restaurantId, query) => {
   if (!Number.isInteger(restaurantId) || restaurantId <= 0) {
@@ -27,4 +30,8 @@ export const getRestaurantMenu = async (restaurantId, query) => {
     limit,
     offset
   });
+};
+
+export const getRestaurantAnalytics = async () => {
+  return getRestaurantAnalyticsQuery();
 };
