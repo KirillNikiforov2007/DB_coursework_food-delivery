@@ -1,11 +1,13 @@
 import express from "express";
 import { prisma } from "./db.js";
 import customerRoutes from "./routes/customerRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+app.use("/api/orders", orderRoutes);
 
 app.get("/health", async (req, res) => {
   try {
