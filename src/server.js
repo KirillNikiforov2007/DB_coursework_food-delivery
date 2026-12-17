@@ -1,5 +1,6 @@
 import express from "express";
 import { prisma } from "./db.js";
+import customerRoutes from "./routes/customerRoutes.js";
 
 const app = express();
 const PORT = 3000;
@@ -20,6 +21,22 @@ app.get("/health", async (req, res) => {
       database: "Disconnected"
     });
   }
+});
+
+app.use("/api/customers", customerRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({
+    error: "Route not found"
+  });
+});
+
+app.use((error, req, res, next) => {
+  console.error(error);
+
+  res.status(error.statusCode || 500).json({
+    error: error.statusCode ? error.message : "Internal server error"
+  });
 });
 
 app.listen(PORT, () => {
