@@ -8,14 +8,15 @@ datasource db {
 }
 
 model Customer {
-  customerId Int      @id @default(autoincrement()) @map("CustomerID")
-  firstName  String   @map("FirstName") @db.VarChar(100)
-  lastName   String   @map("LastName") @db.VarChar(100)
-  phone      String   @map("Phone") @db.VarChar(20)
-  email      String   @unique @map("Email") @db.VarChar(255)
+  customerId Int    @id @default(autoincrement()) @map("CustomerID")
+  firstName  String @map("FirstName") @db.VarChar(100)
+  lastName   String @map("LastName") @db.VarChar(100)
+  phone      String @map("Phone") @db.VarChar(20)
+  email      String @unique @map("Email") @db.VarChar(255)
 
   addresses Address[]
   orders    Orders[]
+  reviews   RestaurantReview[]
 
   @@map("Customer")
 }
@@ -33,15 +34,16 @@ model Address {
 }
 
 model Restaurant {
-  restaurantId Int     @id @default(autoincrement()) @map("RestaurantID")
-  name         String  @map("Name") @db.VarChar(150)
-  cuisineType  String  @map("CuisineType") @db.VarChar(100)
-  address      String  @map("Address") @db.VarChar(255)
-  phone        String  @map("Phone") @db.VarChar(20)
+  restaurantId Int      @id @default(autoincrement()) @map("RestaurantID")
+  name         String   @map("Name") @db.VarChar(150)
+  cuisineType  String   @map("CuisineType") @db.VarChar(100)
+  address      String   @map("Address") @db.VarChar(255)
+  phone        String   @map("Phone") @db.VarChar(20)
   rating       Decimal? @map("Rating") @db.Decimal(3, 2)
 
   categories Category[]
   orders     Orders[]
+  reviews    RestaurantReview[]
 
   @@map("Restaurant")
 }
@@ -96,12 +98,12 @@ model Orders {
   status        String   @default("Created") @map("Status") @db.VarChar(30)
   totalAmount   Decimal  @map("TotalAmount") @db.Decimal(10, 2)
 
-  customer  Customer  @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
+  customer   Customer   @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
   restaurant Restaurant @relation(fields: [restaurantId], references: [restaurantId], onDelete: Restrict)
-  address   Address   @relation(fields: [addressId], references: [addressId], onDelete: Restrict)
-  courier   Courier?  @relation(fields: [courierId], references: [courierId], onDelete: SetNull)
-  items     OrderItem[]
-  payment   Payment?
+  address    Address    @relation(fields: [addressId], references: [addressId], onDelete: Restrict)
+  courier    Courier?   @relation(fields: [courierId], references: [courierId], onDelete: SetNull)
+  items      OrderItem[]
+  payment    Payment?
 
   @@index([customerId, orderDateTime])
   @@index([restaurantId, status])
@@ -135,4 +137,20 @@ model Payment {
   order Orders @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
 
   @@map("Payment")
+}
+
+model RestaurantReview {
+  reviewId     Int      @id @default(autoincrement()) @map("ReviewID")
+  customerId   Int      @map("CustomerID")
+  restaurantId Int      @map("RestaurantID")
+  rating       Int      @map("Rating")
+  comment      String?  @map("Comment") @db.Text
+  reviewDate   DateTime @default(now()) @map("ReviewDate") @db.Timestamp(6)
+
+  customer   Customer   @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [restaurantId], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([restaurantId])
+  @@map("RestaurantReview")
 }
